@@ -1,0 +1,986 @@
+=== package.json ===
+{
+  "name": "servicos-gerenciamento-app",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --port 5000",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web --port 5000"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.3",
+    "@react-navigation/native": "^7.1.22",
+    "@tanstack/react-query": "^5.90.11",
+    "axios": "^1.13.2",
+    "babel-preset-expo": "^54.0.7",
+    "expo": "~54.0.25",
+    "expo-blur": "^15.0.7",
+    "expo-constants": "^18.0.10",
+    "expo-linear-gradient": "^15.0.7",
+    "expo-linking": "^8.0.9",
+    "expo-router": "^6.0.15",
+    "expo-secure-store": "^15.0.7",
+    "expo-status-bar": "~3.0.8",
+    "nativewind": "^4.2.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-reanimated": "^4.1.5",
+    "react-native-safe-area-context": "^5.6.2",
+    "react-native-screens": "^4.18.0",
+    "react-native-web": "^0.21.0",
+    "tailwindcss": "^3.4.18"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.0",
+    "typescript": "~5.9.2"
+  },
+  "private": true
+}
+
+
+=== babel.config.js ===
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: [
+      ["babel-preset-expo", { jsxImportSource: "nativewind" }],
+      "nativewind/babel",
+    ],
+    plugins: [
+      'react-native-reanimated/plugin',
+    ],
+  };
+};
+
+
+=== src/app/(auth)/login.tsx ===
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  ActivityIndicator,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useAuth } from "../../contexts/AuthContext";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+
+export default function LoginScreen() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
+  const router = useRouter();
+
+  async function handleLogin() {
+    if (!username.trim() || !password.trim()) {
+      setError("Preencha todos os campos");
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+
+    const result = await login(username, password);
+
+    if (result.success) {
+      router.replace("/(tabs)");
+    } else {
+      setError(result.message || "Erro ao fazer login");
+    }
+
+    setIsLoading(false);
+  }
+
+  return (
+    <LinearGradient
+      colors={["#0f172a", "#1e293b"]}
+      className="flex-1"
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        className="flex-1"
+      >
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="flex-1 items-center justify-center px-6 py-12">
+            <Animated.View
+              entering={FadeIn.duration(600)}
+              className="w-full max-w-sm"
+            >
+              <View className="bg-secondary/80 rounded-3xl p-8 border border-tertiary/30">
+                <Animated.View
+                  entering={FadeInDown.delay(100).duration(500)}
+                  className="items-center mb-8"
+                >
+                  <View className="w-20 h-20 bg-accent rounded-2xl items-center justify-center mb-4">
+                    <Ionicons name="construct" size={32} color="white" />
+                  </View>
+                  <Text className="text-3xl font-bold text-text-primary mb-2">
+                    Bem-vindo
+                  </Text>
+                  <Text className="text-text-secondary text-center">
+                    Faça login para acessar o sistema
+                  </Text>
+                </Animated.View>
+
+                {error ? (
+                  <Animated.View
+                    entering={FadeIn.duration(300)}
+                    className="mb-4 p-4 bg-danger/20 rounded-xl border border-danger/30"
+                  >
+                    <View className="flex-row items-center">
+                      <Ionicons
+                        name="alert-circle"
+                        size={20}
+                        color="#ef4444"
+                      />
+                      <Text className="text-danger ml-2 flex-1">{error}</Text>
+                    </View>
+                  </Animated.View>
+                ) : null}
+
+                <Animated.View entering={FadeInDown.delay(200).duration(500)}>
+                  <View className="mb-4">
+                    <Text className="text-text-secondary text-sm font-medium mb-2">
+                      <Ionicons name="person" size={14} color="#cbd5e1" />{" "}
+                      Usuário
+                    </Text>
+                    <TextInput
+                      className="bg-tertiary border border-tertiary rounded-xl px-4 py-3 text-text-primary"
+                      placeholder="Digite seu usuário"
+                      placeholderTextColor="#64748b"
+                      value={username}
+                      onChangeText={(text) => {
+                        setUsername(text);
+                        setError("");
+                      }}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                  </View>
+
+                  <View className="mb-6">
+                    <Text className="text-text-secondary text-sm font-medium mb-2">
+                      <Ionicons name="lock-closed" size={14} color="#cbd5e1" />{" "}
+                      Senha
+                    </Text>
+                    <TextInput
+                      className="bg-tertiary border border-tertiary rounded-xl px-4 py-3 text-text-primary"
+                      placeholder="Digite sua senha"
+                      placeholderTextColor="#64748b"
+                      value={password}
+                      onChangeText={(text) => {
+                        setPassword(text);
+                        setError("");
+                      }}
+                      secureTextEntry
+                    />
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={handleLogin}
+                    disabled={isLoading}
+                    activeOpacity={0.8}
+                  >
+                    <LinearGradient
+                      colors={["#3b82f6", "#2563eb"]}
+                      className="rounded-xl py-4 items-center shadow-lg"
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      {isLoading ? (
+                        <ActivityIndicator color="white" />
+                      ) : (
+                        <View className="flex-row items-center">
+                          <Ionicons name="log-in" size={20} color="white" />
+                          <Text className="text-white font-semibold text-lg ml-2">
+                            Entrar
+                          </Text>
+                        </View>
+                      )}
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </Animated.View>
+              </View>
+            </Animated.View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </LinearGradient>
+  );
+}
+
+
+=== src/app/(tabs)/expenses.tsx ===
+import { useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  RefreshControl,
+  TouchableOpacity,
+  TextInput,
+  Modal,
+  Alert,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../services/api";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
+interface Expense {
+  id: number;
+  description: string;
+  amount: number;
+  date: string;
+  status: string;
+  created_at: string;
+}
+
+export default function ExpensesScreen() {
+  const [refreshing, setRefreshing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState("");
+  const queryClient = useQueryClient();
+
+  const { data: expenses = [], refetch } = useQuery<Expense[]>({
+    queryKey: ["expenses"],
+    queryFn: async () => {
+      const response = await api.get("/expenses");
+      return response.data.expenses || [];
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: { description: string; amount: number; date: string }) => {
+      return await api.post("/expenses", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setModalVisible(false);
+      setDescription("");
+      setAmount("");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return await api.delete(`/expenses/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
+
+  function handleAddExpense() {
+    if (!description.trim() || !amount.trim()) {
+      Alert.alert("Erro", "Preencha todos os campos");
+      return;
+    }
+    createMutation.mutate({
+      description,
+      amount: parseFloat(amount.replace(",", ".")),
+      date: new Date().toISOString().split("T")[0],
+    });
+  }
+
+  function handleDeleteExpense(id: number) {
+    Alert.alert("Confirmar", "Deseja excluir esta despesa?", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Excluir", style: "destructive", onPress: () => deleteMutation.mutate(id) },
+    ]);
+  }
+
+  const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+
+  return (
+    <LinearGradient colors={["#0f172a", "#1e293b"]} className="flex-1">
+      <View className="flex-row items-center justify-between px-4 pt-14 pb-4">
+        <Text className="text-text-primary text-2xl font-bold">Despesas</Text>
+        <TouchableOpacity
+          onPress={() => setModalVisible(true)}
+          className="bg-danger rounded-xl px-4 py-2 flex-row items-center"
+        >
+          <Ionicons name="add" size={20} color="white" />
+          <Text className="text-white font-semibold ml-1">Nova</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View className="mx-4 mb-4 bg-danger/20 rounded-2xl p-4 border border-danger/30">
+        <Text className="text-text-secondary text-sm">Total de Despesas</Text>
+        <Text className="text-danger text-2xl font-bold">
+          R$ {totalExpenses.toFixed(2).replace(".", ",")}
+        </Text>
+      </View>
+
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#3b82f6"
+          />
+        }
+      >
+        {expenses.length === 0 ? (
+          <View className="items-center justify-center py-12">
+            <Ionicons name="wallet-outline" size={48} color="#64748b" />
+            <Text className="text-text-secondary mt-4">Nenhuma despesa cadastrada</Text>
+          </View>
+        ) : (
+          expenses.map((expense, index) => (
+            <Animated.View
+              key={expense.id}
+              entering={FadeInDown.delay(index * 50).duration(400)}
+              className="bg-secondary/80 rounded-2xl p-4 mb-3 border border-tertiary/30"
+            >
+              <View className="flex-row items-start justify-between">
+                <View className="flex-1">
+                  <Text className="text-text-primary font-semibold text-lg">
+                    {expense.description}
+                  </Text>
+                  <Text className="text-text-secondary text-sm mt-1">
+                    {new Date(expense.date).toLocaleDateString("pt-BR")}
+                  </Text>
+                </View>
+                <View className="flex-row items-center">
+                  <Text className="text-danger font-bold text-lg mr-3">
+                    - R$ {expense.amount.toFixed(2).replace(".", ",")}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => handleDeleteExpense(expense.id)}
+                    className="p-2"
+                  >
+                    <Ionicons name="trash-outline" size={20} color="#ef4444" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Animated.View>
+          ))
+        )}
+      </ScrollView>
+
+      <Modal
+        animationType="slide"
+        transparent
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View className="flex-1 bg-black/70 justify-end">
+          <View className="bg-secondary rounded-t-3xl p-6">
+            <View className="flex-row items-center justify-between mb-6">
+              <Text className="text-text-primary text-xl font-bold">
+                Nova Despesa
+              </Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Ionicons name="close" size={24} color="#cbd5e1" />
+              </TouchableOpacity>
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-text-secondary text-sm mb-2">Descrição</Text>
+              <TextInput
+                className="bg-tertiary rounded-xl px-4 py-3 text-text-primary"
+                placeholder="Ex: Peças para o serviço"
+                placeholderTextColor="#64748b"
+                value={description}
+                onChangeText={setDescription}
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-text-secondary text-sm mb-2">Valor (R$)</Text>
+              <TextInput
+                className="bg-tertiary rounded-xl px-4 py-3 text-text-primary"
+                placeholder="0,00"
+                placeholderTextColor="#64748b"
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <TouchableOpacity
+              onPress={handleAddExpense}
+              disabled={createMutation.isPending}
+            >
+              <LinearGradient
+                colors={["#ef4444", "#dc2626"]}
+                className="rounded-xl py-4 items-center"
+              >
+                <Text className="text-white font-semibold text-lg">
+                  {createMutation.isPending ? "Salvando..." : "Salvar Despesa"}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </LinearGradient>
+  );
+}
+
+
+=== src/app/(tabs)/history.tsx ===
+import { useState } from "react";
+import { View, Text, ScrollView, RefreshControl } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../services/api";
+import Animated, { FadeInDown } from "react-native-reanimated";
+
+interface ClosedPeriod {
+  id: number;
+  total_services: number;
+  total_value: number;
+  total_expenses: number;
+  net_total: number;
+  period_start: string;
+  period_end: string;
+  created_at: string;
+}
+
+export default function HistoryScreen() {
+  const [refreshing, setRefreshing] = useState(false);
+
+  const { data: periods = [], refetch } = useQuery<ClosedPeriod[]>({
+    queryKey: ["history"],
+    queryFn: async () => {
+      const response = await api.get("/periods");
+      return response.data.periods || [];
+    },
+  });
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
+
+  return (
+    <LinearGradient colors={["#0f172a", "#1e293b"]} className="flex-1">
+      <View className="px-4 pt-14 pb-4">
+        <Text className="text-text-primary text-2xl font-bold">Histórico</Text>
+        <Text className="text-text-secondary text-sm">
+          Períodos fechados anteriores
+        </Text>
+      </View>
+
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#3b82f6"
+          />
+        }
+      >
+        {periods.length === 0 ? (
+          <View className="items-center justify-center py-12">
+            <Ionicons name="time-outline" size={48} color="#64748b" />
+            <Text className="text-text-secondary mt-4 text-center">
+              Nenhum período fechado ainda
+            </Text>
+            <Text className="text-text-secondary text-sm text-center mt-1">
+              Feche um período no painel admin para vê-lo aqui
+            </Text>
+          </View>
+        ) : (
+          periods.map((period, index) => (
+            <Animated.View
+              key={period.id}
+              entering={FadeInDown.delay(index * 50).duration(400)}
+              className="bg-secondary/80 rounded-2xl p-4 mb-3 border border-tertiary/30"
+            >
+              <View className="flex-row items-center justify-between mb-3">
+                <View className="flex-row items-center">
+                  <Ionicons name="calendar" size={16} color="#64748b" />
+                  <Text className="text-text-secondary text-sm ml-2">
+                    {new Date(period.period_start).toLocaleDateString("pt-BR")} -{" "}
+                    {new Date(period.period_end).toLocaleDateString("pt-BR")}
+                  </Text>
+                </View>
+              </View>
+
+              <View className="flex-row justify-between mb-2">
+                <View className="flex-1">
+                  <Text className="text-text-secondary text-xs">Serviços</Text>
+                  <Text className="text-text-primary font-semibold">
+                    {period.total_services}
+                  </Text>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-text-secondary text-xs">Valor Total</Text>
+                  <Text className="text-success font-semibold">
+                    R$ {period.total_value.toFixed(2).replace(".", ",")}
+                  </Text>
+                </View>
+              </View>
+
+              <View className="flex-row justify-between">
+                <View className="flex-1">
+                  <Text className="text-text-secondary text-xs">Despesas</Text>
+                  <Text className="text-danger font-semibold">
+                    R$ {period.total_expenses.toFixed(2).replace(".", ",")}
+                  </Text>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-text-secondary text-xs">Lucro</Text>
+                  <Text
+                    className={`font-bold ${
+                      period.net_total >= 0 ? "text-success" : "text-danger"
+                    }`}
+                  >
+                    R$ {period.net_total.toFixed(2).replace(".", ",")}
+                  </Text>
+                </View>
+              </View>
+            </Animated.View>
+          ))
+        )}
+      </ScrollView>
+    </LinearGradient>
+  );
+}
+
+
+=== src/app/(tabs)/services.tsx ===
+import { useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  RefreshControl,
+  TouchableOpacity,
+  TextInput,
+  Modal,
+  Alert,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../services/api";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+
+interface Service {
+  id: number;
+  description: string;
+  vehicle: string;
+  price: number;
+  status: string;
+  created_at: string;
+}
+
+export default function ServicesScreen() {
+  const [refreshing, setRefreshing] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [description, setDescription] = useState("");
+  const [vehicle, setVehicle] = useState("");
+  const [price, setPrice] = useState("");
+  const queryClient = useQueryClient();
+
+  const { data: services = [], refetch } = useQuery<Service[]>({
+    queryKey: ["services"],
+    queryFn: async () => {
+      const response = await api.get("/services");
+      return response.data.services || [];
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: { description: string; vehicle: string; price: number }) => {
+      return await api.post("/services", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setModalVisible(false);
+      setDescription("");
+      setVehicle("");
+      setPrice("");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return await api.delete(`/services/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["services"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+  });
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
+
+  function handleAddService() {
+    if (!description.trim() || !vehicle.trim() || !price.trim()) {
+      Alert.alert("Erro", "Preencha todos os campos");
+      return;
+    }
+    createMutation.mutate({
+      description,
+      vehicle,
+      price: parseFloat(price.replace(",", ".")),
+    });
+  }
+
+  function handleDeleteService(id: number) {
+    Alert.alert("Confirmar", "Deseja excluir este serviço?", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Excluir", style: "destructive", onPress: () => deleteMutation.mutate(id) },
+    ]);
+  }
+
+  return (
+    <LinearGradient colors={["#0f172a", "#1e293b"]} className="flex-1">
+      <View className="flex-row items-center justify-between px-4 pt-14 pb-4">
+        <Text className="text-text-primary text-2xl font-bold">Serviços</Text>
+        <TouchableOpacity
+          onPress={() => setModalVisible(true)}
+          className="bg-accent rounded-xl px-4 py-2 flex-row items-center"
+        >
+          <Ionicons name="add" size={20} color="white" />
+          <Text className="text-white font-semibold ml-1">Novo</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        className="flex-1 px-4"
+        contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#3b82f6"
+          />
+        }
+      >
+        {services.length === 0 ? (
+          <View className="items-center justify-center py-12">
+            <Ionicons name="construct-outline" size={48} color="#64748b" />
+            <Text className="text-text-secondary mt-4">Nenhum serviço cadastrado</Text>
+          </View>
+        ) : (
+          services.map((service, index) => (
+            <Animated.View
+              key={service.id}
+              entering={FadeInDown.delay(index * 50).duration(400)}
+              className="bg-secondary/80 rounded-2xl p-4 mb-3 border border-tertiary/30"
+            >
+              <View className="flex-row items-start justify-between">
+                <View className="flex-1">
+                  <Text className="text-text-primary font-semibold text-lg">
+                    {service.description}
+                  </Text>
+                  <View className="flex-row items-center mt-1">
+                    <Ionicons name="car" size={14} color="#64748b" />
+                    <Text className="text-text-secondary text-sm ml-1">
+                      {service.vehicle}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  onPress={() => handleDeleteService(service.id)}
+                  className="p-2"
+                >
+                  <Ionicons name="trash-outline" size={20} color="#ef4444" />
+                </TouchableOpacity>
+              </View>
+              <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-tertiary/30">
+                <Text className="text-success font-bold text-lg">
+                  R$ {service.price.toFixed(2).replace(".", ",")}
+                </Text>
+                <Text className="text-text-secondary text-xs">
+                  {new Date(service.created_at).toLocaleDateString("pt-BR")}
+                </Text>
+              </View>
+            </Animated.View>
+          ))
+        )}
+      </ScrollView>
+
+      <Modal
+        animationType="slide"
+        transparent
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View className="flex-1 bg-black/70 justify-end">
+          <View className="bg-secondary rounded-t-3xl p-6">
+            <View className="flex-row items-center justify-between mb-6">
+              <Text className="text-text-primary text-xl font-bold">
+                Novo Serviço
+              </Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Ionicons name="close" size={24} color="#cbd5e1" />
+              </TouchableOpacity>
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-text-secondary text-sm mb-2">Descrição</Text>
+              <TextInput
+                className="bg-tertiary rounded-xl px-4 py-3 text-text-primary"
+                placeholder="Ex: Troca de óleo"
+                placeholderTextColor="#64748b"
+                value={description}
+                onChangeText={setDescription}
+              />
+            </View>
+
+            <View className="mb-4">
+              <Text className="text-text-secondary text-sm mb-2">Veículo</Text>
+              <TextInput
+                className="bg-tertiary rounded-xl px-4 py-3 text-text-primary"
+                placeholder="Ex: Honda Civic 2020"
+                placeholderTextColor="#64748b"
+                value={vehicle}
+                onChangeText={setVehicle}
+              />
+            </View>
+
+            <View className="mb-6">
+              <Text className="text-text-secondary text-sm mb-2">Valor (R$)</Text>
+              <TextInput
+                className="bg-tertiary rounded-xl px-4 py-3 text-text-primary"
+                placeholder="0,00"
+                placeholderTextColor="#64748b"
+                value={price}
+                onChangeText={setPrice}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <TouchableOpacity
+              onPress={handleAddService}
+              disabled={createMutation.isPending}
+            >
+              <LinearGradient
+                colors={["#3b82f6", "#2563eb"]}
+                className="rounded-xl py-4 items-center"
+              >
+                <Text className="text-white font-semibold text-lg">
+                  {createMutation.isPending ? "Salvando..." : "Salvar Serviço"}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </LinearGradient>
+  );
+}
+
+
+=== src/contexts/AuthContext.tsx ===
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+import { api } from "../services/api";
+
+interface User {
+  id: number;
+  username: string;
+  name: string;
+  email?: string;
+  role: "admin" | "user";
+}
+
+interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  login: (username: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  logout: () => Promise<void>;
+  isAdmin: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const TOKEN_KEY = "auth_token";
+const USER_KEY = "user_data";
+
+async function getItem(key: string): Promise<string | null> {
+  if (Platform.OS === "web") {
+    return localStorage.getItem(key);
+  }
+  return await SecureStore.getItemAsync(key);
+}
+
+async function setItem(key: string, value: string): Promise<void> {
+  if (Platform.OS === "web") {
+    localStorage.setItem(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value);
+}
+
+async function removeItem(key: string): Promise<void> {
+  if (Platform.OS === "web") {
+    localStorage.removeItem(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadStoredAuth();
+  }, []);
+
+  async function loadStoredAuth() {
+    try {
+      const storedUser = await getItem(USER_KEY);
+      const storedToken = await getItem(TOKEN_KEY);
+
+      if (storedUser && storedToken) {
+        setUser(JSON.parse(storedUser));
+        api.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
+      }
+    } catch (error) {
+      console.error("Error loading stored auth:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function login(username: string, password: string) {
+    try {
+      // ✅ CORRIGIDO: rota correta /auth/login
+      const response = await api.post("/auth/login", { username, password });
+      
+      if (response.data.success) {
+        // ✅ CORRIGIDO: estrutura correta response.data.data
+        const { user: userData, token } = response.data.data;
+        
+        await setItem(USER_KEY, JSON.stringify(userData));
+        if (token) {
+          await setItem(TOKEN_KEY, token);
+          api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+        }
+        
+        setUser(userData);
+        return { success: true };
+      }
+      
+      return { success: false, message: response.data.message || "Erro ao fazer login" };
+    } catch (error: any) {
+      console.error("Login error:", error);
+      return { 
+        success: false, 
+        message: error.response?.data?.message || "Erro de conexão. Tente novamente." 
+      };
+    }
+  }
+
+  async function logout() {
+    try {
+      // ✅ CORRIGIDO: API não tem rota de logout, apenas limpar localmente
+      // A API é stateless (JWT), não precisa notificar o servidor
+      await removeItem(USER_KEY);
+      await removeItem(TOKEN_KEY);
+      delete api.defaults.headers.common["Authorization"];
+      setUser(null);
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  }
+
+  const isAdmin = user?.role === "admin";
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, login, logout, isAdmin }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
+
+=== src/services/api.ts ===
+import axios from "axios";
+import Constants from "expo-constants";
+import { Platform } from "react-native";
+
+const getBaseUrl = () => {
+  const envApiUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (envApiUrl) {
+    return envApiUrl;
+  }
+
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined" && window.location.hostname.includes("replit")) {
+      const hostname = window.location.hostname;
+      const backendDomain = hostname.replace("-00-", "-3001-");
+      return `https://${backendDomain}/api`;
+    }
+    return "http://localhost:3001/api";
+  }
+  
+  const debuggerHost = Constants.expoConfig?.hostUri;
+  if (debuggerHost) {
+    const host = debuggerHost.split(":")[0];
+    return `http://${host}:3001/api`;
+  }
+  
+  return "http://localhost:3001/api";
+};
+
+export const api = axios.create({
+  baseURL: getBaseUrl(),
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  withCredentials: true,
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      console.log("Unauthorized - redirecting to login");
+    }
+    return Promise.reject(error);
+  }
+);
